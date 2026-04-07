@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roleta da Tulipa 🌷</title>
+
+<style>
+
+body{
+    background:#ffe6f0;
+    text-align:center;
+    font-family:Arial;
+    margin:0;
+}
+
+input{
+    padding: 12px 16px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid #b8a9af;
+    width: min(90%, 320px);
+    background: #f3f3f3;
+    color: #6b5b63;
+    outline: none;
+    box-sizing: border-box;
+}
+
+input::placeholder{
+    color: #7b6d74;
+}
+
+input:focus{
+    border-color: #ff4da6;
+    box-shadow: 0 0 0 3px rgba(255, 77, 166, 0.12);
+}
+
+/* BOTÃO */
+button{
+    background:#ff4da6;
+    color:white;
+    border:none;
+    padding:10px;
+    margin:5px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+canvas{
+    width:90%;
+    max-width:360px;
+    height:auto;
+    transition: transform 0.2s;
+}
+
+/* PONTEIRO */
+.ponteiro{
+    width:0;
+    height:0;
+    border-left:12px solid transparent;
+    border-right:12px solid transparent;
+    border-top:25px solid #ff4da6;
+    margin:auto;
+}
+
+/* CAPIVARA */
+.capivara{
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    width: 90px;
+}
+
+/* LACINHO */
+.lacinho{
+    position:fixed;
+    width:30px;
+    pointer-events:none;
+    animation: flutuar 4s infinite ease-in-out;
+}
+
+@keyframes flutuar{
+    0%{ transform: translateY(0px) rotate(0deg); }
+    50%{ transform: translateY(-10px) rotate(10deg); }
+    100%{ transform: translateY(0px) rotate(0deg); }
+}
+
+li{
+    cursor:pointer;
+    font-size:18px;
+}
+
+h1, input, button, canvas, #resultado, ul{
+    position:relative;
+    z-index:1;
+}
+
+</style>
+</head>
+
+<body>
+
+<img src="https://i.pinimg.com/1200x/8d/04/c9/8d04c9894bad06c05267aab418417e49.jpg" class="capivara">
+
+<h1>Roleta da Tulipa 🌷</h1>
+
+<input id="entrada" placeholder="Digite um nome">
+<br>
+<button onclick="adicionar()">Adicionar</button>
+<button onclick="girar()">Girar</button>
+
+<div class="ponteiro"></div>
+<canvas id="roleta" width="360" height="360"></canvas>
+
+<ul id="lista"></ul>
+
+<h2 id="resultado"></h2>
+
+<script>
+
+let nomes = []
+let anguloAtual = 0
+let vencedorIndex = null
+
+const cores = [
+    "#ffd6e0","#ffe6f0","#fce1e4","#f8d5c2","#e2c2ff","#d0f0c0","#fff2cc"
+]
+
+// SALVAR
+function salvar(){
+    localStorage.setItem("nomes", JSON.stringify(nomes))
+}
+
+// CARREGAR
+let dados = localStorage.getItem("nomes")
+if(dados){
+    nomes = JSON.parse(dados)
+}
+
+// CRIAR ITEM
+function criarItem(nome){
+    let item = document.createElement("li")
+    item.textContent = nome
+
+    item.onclick = function(){
+        let i = nomes.indexOf(nome)
+        if(i > -1){
+            nomes.splice(i,1)
+            salvar()
+        }
+        item.remove()
+        desenharRoleta()
+    }
+
+    return item
+}
+
+// ADICIONAR
+function adicionar(){
+    let nome = entrada.value.trim()
+    if(nome === "") return
+
+    nomes.push(nome)
+    lista.appendChild(criarItem(nome))
+
+    entrada.value = ""
+    salvar()
+    desenharRoleta()
+}
+
+// ROLETA
+function desenharRoleta(){
+
+    let canvas = document.getElementById("roleta")
+    let ctx = canvas.getContext("2d")
+
+    let cx = 180
+    let cy = 180
+    let raio = 178
+
+    let tamanho = nomes.length
+    if(tamanho === 0) return
+
+    let angulo = 2*Math.PI / tamanho
+
+    ctx.clearRect(0,0,360,360)
+
+    for(let i=0; i<tamanho; i++){
+
+        let inicio = i * angulo + anguloAtual
+        let fim = inicio + angulo
+
+        ctx.beginPath()
+        ctx.moveTo(cx, cy)
+        ctx.arc(cx, cy, raio, inicio, fim)
+        ctx.closePath()
+
+        ctx.fillStyle = cores[i % cores.length]
+        ctx.fill()
+
+        // brilho
+        if(i === vencedorIndex){
+            ctx.save()
+            ctx.shadowColor = "gold"
+            ctx.shadowBlur = 22
+            ctx.fillStyle = "rgba(255,255,255,0.3)"
+            ctx.fill()
+            ctx.restore()
+        }
+
+        // texto
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.rotate(inicio + angulo/2)
+
+        ctx.fillStyle = "#3b2f33"
+        ctx.font = "bold 16px Arial"
+        ctx.textAlign = "center"
+        ctx.textBaseline = "middle"
+        ctx.fillText(nomes[i], 100, 0)
+
+        ctx.restore()
+    }
+
+    // linhas
+    for(let i=0;i<tamanho;i++){
+        let a = i * angulo + anguloAtual
+
+        ctx.beginPath()
+        ctx.moveTo(cx,cy)
+        ctx.lineTo(
+            cx + Math.cos(a)*raio,
+            cy + Math.sin(a)*raio
+        )
+        ctx.strokeStyle="#111"
+        ctx.lineWidth=2
+        ctx.stroke()
+    }
+
+    // borda externa
+    ctx.beginPath()
+    ctx.arc(cx, cy, raio, 0, 2*Math.PI)
+    ctx.strokeStyle="#111"
+    ctx.lineWidth=3
+    ctx.stroke()
+}
+
+// GIRAR
+function girar(){
+
+    if(nomes.length === 0) return
+
+    let velocidade = 0.3
+    let desaceleracao = 0.985
+
+    vencedorIndex = null
+
+    function animar(){
+
+        velocidade *= desaceleracao
+        anguloAtual += velocidade
+
+        desenharRoleta()
+
+        if(velocidade > 0.002){
+            requestAnimationFrame(animar)
+        }else{
+
+            let anguloFinal = anguloAtual % (2*Math.PI)
+            let anguloPorFatia = (2*Math.PI)/nomes.length
+
+            let ponteiro = (3*Math.PI/2 - anguloFinal)
+            if(ponteiro < 0) ponteiro += 2*Math.PI
+
+            let indice = Math.floor(ponteiro / anguloPorFatia)
+
+            vencedorIndex = indice
+
+            resultado.textContent = "🎉 " + nomes[indice] + " 🎉"
+
+            desenharRoleta()
+
+            // efeito
+            roleta.style.transform = "scale(1.1)"
+            setTimeout(()=> roleta.style.transform = "scale(1)", 200)
+        }
+    }
+
+    animar()
+}
+
+// ENTER
+entrada.addEventListener("keydown", e=>{
+    if(e.key==="Enter") adicionar()
+})
+
+// LACINHO
+function criarLacinhos(){
+    for(let i=0;i<20;i++){
+        let l=document.createElement("img")
+        l.src="https://i.pinimg.com/1200x/36/42/00/36420036a658428a7946846d8d8bbcf6.jpg"
+        l.className="lacinho"
+        l.style.top=Math.random()*95+"%"
+        l.style.left=Math.random()*95+"%"
+        document.body.appendChild(l)
+    }
+}
+
+// INICIAR
+window.onload=()=>{
+    nomes.forEach(n=>lista.appendChild(criarItem(n)))
+    desenharRoleta()
+    criarLacinhos()
+}
+
+</script>
+
+</body>
+</html>
